@@ -1,0 +1,45 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TerraTile · Field notes</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f5ed;color:#153b34;font:16px/1.5 system-ui;margin:4% auto;padding:0 5%;max-width:1240px}
+header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #9aafa1;padding-bottom:20px}small,b{font:600 12px monospace;letter-spacing:.09em}h1{letter-spacing:-.06em;font-size:clamp(38px,6vw,74px);margin:24px 0 0;line-height:1.1}p{max-width:760px}select,button{background:white;border:1px solid #95aca2;border-radius:7px;padding:10px;font:inherit;color:inherit}button{background:#153b34;color:white;cursor:pointer}button:disabled{opacity:.4}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:16px;margin:20px 0}article{background:white;border-radius:10px;padding:10px;max-width:260px}img{width:100%;border-radius:5px}em{color:#a13519;font-style:normal}strong{font-size:25px}a{color:inherit}footer{border-top:1px solid #bccac0;padding-top:18px}aside{font-size:13px;margin:24px 0}
+</style>
+<header><b>◩ TERRATILE / 01</b><small>EUROSAT · SENTINEL-2 · RGB</small></header>
+<h1>Where did the model miss?</h1><p id=summary></p>
+<nav><select id=mode aria-label="Result filter"><option>Errors</option><option>All tiles</option><option>Correct</option><option>Review queue</option></select><select id=actual aria-label="Reference class"><option>All reference classes</option></select><select id=guess aria-label="Predicted class"><option>All predictions</option></select></nav>
+<p id=count></p><main id=grid></main>
+<footer><button id=prev>← Previous</button><button id=next>Next →</button></footer>
+<aside>Score = average class probability across trees, uncalibrated. Review queue uses a score below 65%. Urban residential represents housing areas, not all cities. Images enlarged from 64 × 64 pixels.<br>Contains modified Copernicus Sentinel data. EuroSAT © 2023 Patrick Helber, MIT. <a href="https://github.com/phelber/EuroSAT">Dataset</a> · <a href="https://github.com/phelber/EuroSAT/blob/master/LICENSE">License</a><details><summary>Image license</summary><pre style="white-space:pre-wrap">MIT License
+
+Copyright (c) 2023 Patrick Helber
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></details></aside>
+<script>
+const rows=DATA_HERE,names=NAMES_HERE,$=id=>document.getElementById(id);
+let page=0;
+let hit=rows.filter(r=>r[1]===r[2]).length;
+$('summary').innerHTML='<strong>'+ (100*hit/rows.length).toFixed(1)+'% accuracy</strong> · '+hit+' correct out of '+rows.length+' held-out scenes. Inspect the highest-scoring mistakes first.';
+for(let id of ['actual','guess'])names.forEach(n=>$(id).add(new Option(n)));
+function render(){
+const data=rows.filter(([i,a,g,s])=>[a!==g,true,a===g,s<.65][$('mode').selectedIndex]&&(!$('actual').selectedIndex||$('actual').selectedIndex===a+1)&&(!$('guess').selectedIndex||$('guess').selectedIndex===g+1)).sort((a,b)=>b[3]-a[3]);
+$('count').textContent=data.length+' tiles · page '+(page+1)+' of '+Math.max(1,Math.ceil(data.length/12));
+$('grid').innerHTML=data.slice(page*12,page*12+12).map(([i,a,g,s,b])=>'<article><img alt="Test scene '+i+'" src="data:image/jpeg;base64,'+b+'"><small>#'+i+' · '+(100*s).toFixed(1)+'%</small><br>True: '+names[a]+'<br>'+(a===g?'✓ Correct':'<em>→ '+names[g]+'</em>')+'</article>').join('');
+$('prev').disabled=page===0;$('next').disabled=(page+1)*12>=data.length}
+document.querySelectorAll('select').forEach(e=>e.onchange=()=>{page=0;render()});$('next').onclick=()=>{page++;render()};$('prev').onclick=()=>{page--;render()};render()
+</script>
